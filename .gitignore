@@ -1,0 +1,16 @@
+*.vcd
+*.log
+*.jou
+*.pb
+*.wdb
+.Xil/
+xsim.dir/
+*.sim/
+*.cache/
+*.runs/
+*.hw/
+*.ip_user_files/
+*.xpr
+a.out
+sim_timer
+sim_intc
