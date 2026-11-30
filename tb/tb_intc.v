@@ -42,7 +42,9 @@ module tb_intc;
         .irq_src(irq_src),
         .irq_ext(irq_ext)
     );
-
+    wire [31:0] bc_err;
+    bus_checker #(.NAME("intc")) chk (.clk(clk), .rst(rst), .req(req), .we(we), .addr(addr),
+        .wdata(wdata), .be(be), .rdata(rdata), .ready(ready), .err(1'b0), .error_count(bc_err));
     initial begin
         clk = 1'b0;
         forever #5 clk = ~clk;
@@ -293,8 +295,8 @@ module tb_intc;
         @(negedge clk);
         req   = 1'b1;
         we    = 1'b1;
-        addr  = ENABLE;
-        wdata = 16'h0001;
+        addr  = ENABLE + 16'd1;
+        wdata = 16'h0101;
         be    = 2'b10;
         cycle;
 
@@ -307,7 +309,9 @@ module tb_intc;
 
         $display("Unmapped address test");
         check_read(16'h8310, 16'h0000);
-
+       $display("T20-8: bus_checker on intc slave port");
+        chk.report;
+        error_count = error_count + bc_err;
         if (error_count == 0)
             $display("PASS");
         else

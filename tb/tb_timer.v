@@ -20,7 +20,9 @@ module tb_timer;
         .rdata(rdata), .ready(ready),
         .irq_timer(irq_timer), .tick(tick)
     );
-
+    wire [31:0] bc_err;
+    bus_checker #(.NAME("timer")) chk (.clk(clk), .rst(rst), .req(req), .we(we), .addr(addr),
+        .wdata(wdata), .be(be), .rdata(rdata), .ready(ready), .err(1'b0), .error_count(bc_err));
     always #5 clk = ~clk;
     //T20-8(partial): ready must equal req on every cycle
     always@(posedge clk)
@@ -33,7 +35,10 @@ module tb_timer;
         begin
             @(negedge clk);
             req = 1; we = 1;
-            addr = a; wdata = d; be = b;
+            addr  = (b == 2'b10) ? (a | 16'h0001) : a;  // uppper byte lane = odd adress..
+            wdata = (b == 2'b11) ? d :      // byte writes: replicates the byte
+                    (b == 2'b10) ? {d[15:8], d[15:8]} : {d[7:0], d[7:0]};
+            be = b;
             @(posedge clk);
             #1 req = 0; we = 0;
         end
@@ -42,7 +47,7 @@ module tb_timer;
     task read_reg(input [15:0] a, output [15:0] d);
         begin
             @(negedge clk);
-            req = 1; we = 0; addr = a;
+            req = 1; we = 0; addr = a; be = 2'b11;
             #1 d = rdata;
             @(posedge clk);
             #1 req = 0;
@@ -203,6 +208,9 @@ module tb_timer;
         check(irq_timer, 1'b1, "mtime equal to mtimecmp");
 
        
+        $display("T20-8: bus_checker on timer slave port");
+        chk.report;
+        errors = errors + bc_err;
         if (errors == 0)
             $display("PASS");
         else
